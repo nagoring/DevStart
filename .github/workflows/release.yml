@@ -42,6 +42,8 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: テスト
+        # Git Bash経由だとアクセス拒否を無視できる特権が引き継がれ、拒否のテストが失敗する
+        shell: pwsh
         run: dotnet test tests/DevStart.Tests -c Release
 
       - name: ビルド
