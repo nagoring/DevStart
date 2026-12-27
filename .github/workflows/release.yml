@@ -1,0 +1,75 @@
+name: リリース
+
+# v0.2.0 のようなタグをpushすると、テスト・ビルドのあとReleasesに公開する。
+# 手動実行（workflow_dispatch）では公開せず、exeと説明文の作成までを試す。
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: タグとcsprojのバージョンが一致するか確認
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/DevStart/DevStart.csproj)
+          if [ -z "$version" ]; then
+            echo "::error::DevStart.csproj の <Version> を読み取れません"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::タグ $GITHUB_REF_NAME と DevStart.csproj の <Version>（$version）が一致しません"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: テスト
+        run: dotnet test tests/DevStart.Tests -c Release
+
+      - name: ビルド
+        run: dotnet build src/DevStart -c Release
+
+      - name: 配布物と説明文を用意
+        run: |
+          mkdir -p dist
+          cp src/DevStart/bin/Release/net48/DevStart.exe dist/
+          hash=$(sha256sum dist/DevStart.exe | cut -c1-64)
+          cp .github/release-notes.md dist/notes.md
+          printf '\n## ファイルの確認用（SHA-256）\n\n`%s`\n' "$hash" >> dist/notes.md
+          cat dist/notes.md
+
+      - name: 試し実行の結果を保存
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          name: DevStart-dry-run
+          path: dist/
+          retention-days: 7
+
+      - name: Releasesに公開
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/DevStart.exe \
+            --verify-tag \
+            --title "DevStart v$VERSION（プロトタイプ）" \
+            --notes-file dist/notes.md

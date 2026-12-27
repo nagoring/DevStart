@@ -59,6 +59,20 @@ dotnet test tests/DevStart.Tests -c Release
 
 `src\DevStart\bin\Release\net48\DevStart.exe` ができるので、`dist` にコピーします。
 
+## リリース方法
+
+1. `src/DevStart/DevStart.csproj` の `<Version>` を上げて、コミットする
+2. 同じ番号に `v` を付けたタグを作り、pushする
+
+```powershell
+git tag v0.2.0
+git push origin main v0.2.0
+```
+
+GitHub Actionsがテストとビルドを行い、成功すると `DevStart.exe` をReleasesに公開します。
+タグと `<Version>` が違う場合やテストに失敗した場合は、公開されません。
+説明文は `.github/release-notes.md` で変更できます。Actionsの画面から手動で実行すると、公開せずに試せます。
+
 ## 既知の問題や制限事項
 
 - 署名していないため、初回起動時にWindowsの警告（SmartScreen）が出ることがあります

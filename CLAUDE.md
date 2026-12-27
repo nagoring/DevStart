@@ -7,6 +7,7 @@
 - ビルド：`dotnet build src/DevStart -c Release`
 - テスト：`dotnet test tests/DevStart.Tests -c Release`
 - 配布物の更新：ビルドしたexeを `dist/DevStart.exe` にコピーする
+- リリース：csprojの `<Version>` を上げてコミットし、同じ番号のタグ（例：`v0.2.0`）をpushする。GitHub Actionsが公開する
 
 ## 構成
 
