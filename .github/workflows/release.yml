@@ -58,14 +58,6 @@ jobs:
           printf '\n## ファイルの確認用（SHA-256）\n\n`%s`\n' "$hash" >> dist/notes.md
           cat dist/notes.md
 
-      - name: 試し実行の結果を保存
-        if: github.ref_type != 'tag'
-        uses: actions/upload-artifact@v7
-        with:
-          name: DevStart-dry-run
-          path: dist/
-          retention-days: 7
-
       - name: Releasesに公開
         if: github.ref_type == 'tag'
         env:
